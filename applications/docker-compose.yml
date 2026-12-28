@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: medieval-airbnb-db
+    profiles: ["db", "all"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-app_db}
+    ports:
+      - "127.0.0.1:${DB_PORT:-2555}:5432"
+    volumes:
+      - pg17_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./scribe
+    container_name: medieval-airbnb-scribe
+    profiles: ["api", "all"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3555
+      CORS_ORIGIN: http://localhost:5555
+      APP_NAME: medieval-airbnb
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-app_db}
+      DIRECT_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-app_db}
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-random-string-of-at-least-32-chars}
+    ports:
+      - "${API_PORT:-3555}:3555"
+
+volumes:
+  pg17_data:
