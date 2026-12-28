@@ -1,0 +1,41 @@
+{
+  "name": "scribe",
+  "version": "1.0.0",
+  "description": "Medieval AirBnB Express API (Scribe)",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "node --watch src/server.js",
+    "build": "node scripts/check-source.js",
+    "start": "node src/server.js",
+    "typecheck": "node scripts/check-source.js",
+    "lint": "eslint .",
+    "db:create": "node scripts/db-create.mjs",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:deploy": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo",
+    "db:seed": "sequelize-cli db:seed:all",
+    "db:seed:undo": "sequelize-cli db:seed:undo:all",
+    "db:reset": "sequelize-cli db:migrate:undo:all && npm run db:migrate && npm run db:seed",
+    "db:setup": "npm run db:create && npm run db:migrate && npm run db:seed"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.8",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "sequelize-cli": "^6.6.5"
+  }
+}
