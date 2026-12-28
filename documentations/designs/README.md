@@ -1,6 +1,6 @@
 # Aset Medieval Airbnb
 
-Audit 20 mockup menghasilkan 57 WebP dan 19 SVG. Semua path di bawah relatif terhadap folder ini. Gunakan [logo Manor](../documentations/brands/manor-wood.png), [font](../documentations/brands/fonts.css) dan [ikon Phosphor](../applications/manor/assets/Phosphor.woff2) dari proyek. Nama dan lambang di mockup memiliki beberapa variasi. Stok gambar [penginapan lama](../applications/manor/assets/) bisa dipakai untuk kartu tambahan.
+Audit 20 mockup menghasilkan 57 WebP dan 19 SVG. Semua path di bawah relatif terhadap folder ini. Gunakan [logo Manor](../brands/manor-wood.png), [font](../brands/fonts.css) dan [ikon Phosphor](../../applications/manor/public/assets/Phosphor.woff2) dari proyek. Nama dan lambang di mockup memiliki beberapa variasi. Stok gambar [penginapan lama](../../applications/manor/public/assets/) bisa dipakai untuk kartu tambahan.
 
 ## Aset per halaman
 
