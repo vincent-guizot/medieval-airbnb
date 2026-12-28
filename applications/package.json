@@ -1,0 +1,21 @@
+{
+  "name": "medieval-airbnb-applications",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Delegating scripts for Scribe (Express API :3555) and Manor (Next.js UI :5555)",
+  "scripts": {
+    "dev:api": "npm --prefix scribe run dev",
+    "dev:ui": "npm --prefix manor run dev",
+    "build": "npm --prefix scribe run build && npm --prefix manor run build",
+    "start:api": "npm --prefix scribe run start",
+    "start:ui": "npm --prefix manor run start",
+    "typecheck": "npm --prefix scribe run typecheck && npm --prefix manor run typecheck",
+    "lint": "npm --prefix scribe run lint && npm --prefix manor run lint",
+    "test": "npm --prefix scribe test && npm --prefix manor test",
+    "db:create": "npm --prefix scribe run db:create",
+    "db:migrate": "npm --prefix scribe run db:migrate",
+    "db:seed": "npm --prefix scribe run db:seed",
+    "db:setup": "npm --prefix scribe run db:setup",
+    "db:reset": "npm --prefix scribe run db:reset"
+  }
+}
