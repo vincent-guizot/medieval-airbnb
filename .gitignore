@@ -1,0 +1,12 @@
+node_modules/
+.next/
+coverage/
+.env
+.env.local
+.env.development
+.env.test
+.env.staging
+.env.production
+*.log
+.DS_Store
+Thumbs.db
