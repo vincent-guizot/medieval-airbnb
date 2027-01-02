@@ -6,6 +6,6 @@ const app = createApp({ env });
 
 app.listen(env.PORT, () => {
   process.stdout.write(
-    `${env.APP_NAME} API listening on http://localhost:${env.PORT}/api (docs: /api/docs)\n`,
+    `${env.APP_NAME} API listening on http://localhost:${env.PORT} (Swagger UI: http://localhost:${env.PORT}/api)\n`,
   );
 });

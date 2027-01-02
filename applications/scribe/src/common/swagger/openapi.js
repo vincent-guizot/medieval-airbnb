@@ -33,7 +33,7 @@ export function buildOpenApiSpec({ appName = 'medieval-airbnb', version = '1.0.0
       version,
       description: 'Express 5 + Sequelize 6 + PostgreSQL 17 API following the Lighthouse response contract.',
     },
-    servers: [{ url: '/api' }],
+    servers: [{ url: '/' }],
     components: {
       securitySchemes: {
         bearerAuth: {
@@ -47,22 +47,22 @@ export function buildOpenApiSpec({ appName = 'medieval-airbnb', version = '1.0.0
       },
     },
     paths: {
+      '/': { get: { tags: ['API'], summary: 'API metadata', responses: okResponse() } },
       '/health': { get: { tags: ['Observability'], summary: 'Application and database health', responses: okResponse() } },
       '/version': { get: { tags: ['Observability'], summary: 'Version metadata', responses: okResponse() } },
       '/public': { get: { tags: ['Observability'], summary: 'Public server metadata', responses: okResponse() } },
+      '/stats': { get: { tags: ['Observability'], summary: 'Aggregate counts and latest timestamps (no PII)', responses: okResponse() } },
       '/monitoring': {
         get: {
           tags: ['Observability'],
-          summary: 'Node, memory, and database latency (ADMIN)',
-          security: [{ bearerAuth: [] }],
+          summary: 'Node, memory, and database latency',
           responses: okResponse(),
         },
       },
       '/activities': {
         get: {
           tags: ['Observability'],
-          summary: 'Merged latest 30 activities (ADMIN)',
-          security: [{ bearerAuth: [] }],
+          summary: 'Merged latest 30 activities',
           responses: okResponse(),
         },
       },
@@ -76,6 +76,42 @@ export function buildOpenApiSpec({ appName = 'medieval-airbnb', version = '1.0.0
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: okResponse(),
         },
+      },
+      '/public/bookings': {
+        get: { tags: ['Public Resources'], summary: 'Paginated bookings (zero PII)', responses: okResponse() },
+      },
+      '/public/bookings/{id}': {
+        get: {
+          tags: ['Public Resources'],
+          summary: 'Single booking by UUID or reference code (zero PII)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: okResponse(),
+        },
+      },
+      '/public/invitations': {
+        get: { tags: ['Public Resources'], summary: 'Paginated co-host invitations (zero PII)', responses: okResponse() },
+      },
+      '/public/invitations/{id}': {
+        get: {
+          tags: ['Public Resources'],
+          summary: 'Single co-host invitation by UUID (zero PII)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: okResponse(),
+        },
+      },
+      '/public/favorites': {
+        get: { tags: ['Public Resources'], summary: 'Paginated favorites (zero PII)', responses: okResponse() },
+      },
+      '/public/favorites/{id}': {
+        get: {
+          tags: ['Public Resources'],
+          summary: 'Single favorite by UUID (zero PII)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: okResponse(),
+        },
+      },
+      '/public/settings': {
+        get: { tags: ['Public Resources'], summary: 'Public platform settings', responses: okResponse() },
       },
       '/auth/register': { post: { tags: ['Auth'], summary: 'Register a MEMBER account', responses: okResponse('Created') } },
       '/auth/login': { post: { tags: ['Auth'], summary: 'Sign in with email and password', responses: okResponse() } },

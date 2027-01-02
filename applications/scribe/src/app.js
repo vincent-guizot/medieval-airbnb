@@ -6,7 +6,6 @@ import { createAuthMiddlewares } from './common/middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './common/middlewares/error-handler.js';
 import { requestId } from './common/middlewares/request-id.js';
 import { buildOpenApiSpec } from './common/swagger/openapi.js';
-import { ROLES } from './constants/index.js';
 import { createSequelizeRepository } from './database/repository.js';
 import { getDatabase } from './database/sequelize.js';
 import { createAuthController } from './modules/auth/auth.controller.js';
@@ -34,7 +33,9 @@ import { createUsersController } from './modules/users/users.controller.js';
 import { createUsersRouter } from './modules/users/users.routes.js';
 import { createUsersService } from './modules/users/users.service.js';
 import { createActivitySources } from './observability/activity-sources.js';
-import { allowRoles, createObservabilityRouter } from './observability/observability.router.js';
+import { allowAll, createObservabilityRouter } from './observability/observability.router.js';
+import { createPublicResourcesRouter } from './observability/public-resources.js';
+import { sendSuccess } from './common/contract/response.js';
 
 export function createApp({ env: customEnv = null, repo: customRepo = null } = {}) {
   const env = customEnv || loadEnv();
@@ -54,17 +55,33 @@ export function createApp({ env: customEnv = null, repo: customRepo = null } = {
   );
   app.use(express.json({ limit: '1mb' }));
 
-  const { optionalAuth, auth, requireRoles } = createAuthMiddlewares({
+  const { auth, requireRoles } = createAuthMiddlewares({
     env,
     findUserById: (id) => repo.findUserById(id),
   });
 
-  // Swagger documentation at /api/docs (FR-020)
+  // Swagger documentation ONLY at /api (zero /api prefix on API routes)
   const openApiSpec = buildOpenApiSpec({ appName: env.APP_NAME, version: env.APP_VERSION });
   if (env.SWAGGER_ENABLED) {
-    app.get('/api/docs.json', (_req, res) => res.json(openApiSpec));
-    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
+    const swaggerHtmlSlash = swaggerUi.generateHTML(openApiSpec);
+    const swaggerHtmlRoot = swaggerHtmlSlash.replace(/(href|src)="\.\//g, '$1="./api/');
+    app.get('/openapi.json', (_req, res) => res.json(openApiSpec));
+    app.get('/api', (req, res) => {
+      const pathname = req.originalUrl.split('?')[0];
+      res.type('html').send(pathname.endsWith('/') ? swaggerHtmlSlash : swaggerHtmlRoot);
+    });
+    app.use('/api', swaggerUi.serveFiles(openApiSpec));
   }
+
+  // Root API info
+  app.get('/', (_req, res) =>
+    sendSuccess(res, {
+      name: env.APP_NAME,
+      type: env.APP_TYPE,
+      version: env.APP_VERSION,
+      docsUrl: '/api',
+    }),
+  );
 
   // Services
   const authService = createAuthService({ repo, env });
@@ -76,69 +93,70 @@ export function createApp({ env: customEnv = null, repo: customRepo = null } = {
   const usersService = createUsersService({ repo });
   const settingsService = createSettingsService({ repo });
 
-  // Observability under /api (FR-005, FR-006)
+  // Observability at root / (open, no auth)
   app.use(
-    '/api',
-    optionalAuth,
+    '/',
     createObservabilityRouter({
       name: env.APP_NAME,
       type: env.APP_TYPE,
       version: env.APP_VERSION,
       commit: env.APP_COMMIT,
       environment: env.NODE_ENV,
-      docsUrl: '/api/docs',
+      docsUrl: '/api',
       checkDatabase: () => repo.checkDatabase(),
+      getStats: () => repo.getStats(),
       activitySources: createActivitySources(repo),
-      access: allowRoles([ROLES.ADMIN], (req) => req.user?.role),
+      access: allowAll,
     }),
   );
 
-  // Open public catalog routes (FR-007: zero PII)
+  // Open public catalog & resources at /public/* (zero PII)
   app.use(
-    '/api/public/properties',
+    '/public/properties',
     createPublicPropertiesRouter({
       controller: createPublicPropertiesController(publicPropertiesService),
     }),
   );
+  app.use('/public', createPublicResourcesRouter({ repo }));
 
-  // Auth & domain routes
+  // Auth & domain routes at root /
   app.use(
-    '/api/auth',
+    '/auth',
     createAuthRouter({
       controller: createAuthController(authService),
       auth,
     }),
   );
   app.use(
-    '/api/properties',
+    '/properties',
     createPropertiesRouter({
       controller: createPropertiesController(propertiesService),
       auth,
     }),
   );
   app.use(
-    '/api/bookings',
+    '/bookings',
     createBookingsRouter({
       controller: createBookingsController(bookingsService),
       auth,
     }),
   );
   app.use(
-    '/api/favorites',
+    '/favorites',
     createFavoritesRouter({
       controller: createFavoritesController(favoritesService),
       auth,
     }),
   );
   app.use(
-    '/api/invitations',
+    '/invitations',
     createInvitationsRouter({
       controller: createInvitationsController(invitationsService),
       auth,
     }),
   );
   app.use(
-    '/api/users',
+    '/users',
     createUsersRouter({
       controller: createUsersController(usersService),
       auth,
@@ -146,7 +164,7 @@ export function createApp({ env: customEnv = null, repo: customRepo = null } = {
     }),
   );
   app.use(
-    '/api/settings',
+    '/settings',
     createSettingsRouter({
       controller: createSettingsController(settingsService),
       auth,
