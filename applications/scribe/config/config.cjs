@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { fallbackUrl } = require('./database-url.cjs');
 
 function loadDotenvFiles() {
   const nodeEnv = process.env.NODE_ENV || 'development';
@@ -35,7 +36,7 @@ function makeConfig(defaultUrl) {
   const url = process.env.DIRECT_URL || process.env.DATABASE_URL || defaultUrl;
   const needsSsl = /\.neon\.tech\b/i.test(url) || /sslmode=require/i.test(url);
   return {
-    url,
+    url: url?.replace(/^postgresql:/i, 'postgres:'),
     dialect: 'postgres',
     logging: false,
     seederStorage: 'none',
@@ -51,10 +52,8 @@ function makeConfig(defaultUrl) {
   };
 }
 
-const fallback = 'postgresql://postgres:postgres@localhost:2555/app_db';
-
 module.exports = {
-  development: makeConfig(fallback),
-  test: makeConfig('postgresql://postgres:postgres@localhost:2555/app_db_test'),
-  production: makeConfig(fallback),
+  development: makeConfig(fallbackUrl('development')),
+  test: makeConfig(fallbackUrl('test')),
+  production: makeConfig(undefined),
 };

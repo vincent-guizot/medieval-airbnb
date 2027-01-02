@@ -42,53 +42,67 @@ module.exports = {
       return id;
     }
 
-    if (adminEmail && adminPassword) {
-      await ensureUser({
-        email: adminEmail,
-        name: adminName,
-        role: 'ADMIN',
-        plainPassword: adminPassword,
+    const local = ['localhost', '127.0.0.1', '::1'].includes(queryInterface.sequelize.config.host)
+      && (process.env.NODE_ENV || 'development') === 'development';
+    let hostId;
+    let coHostId;
+    if (local) {
+      const { syncLocalUsers } = await import('../src/database/local-users.js');
+      const ids = await syncLocalUsers(queryInterface, process.env.SEED_SAMPLE_PASSWORD || '123', rounds);
+      hostId = ids.get('host@mail.com');
+      coHostId = ids.get('cohost@mail.com');
+    } else {
+      if (adminPassword === '123' || process.env.SEED_SAMPLE_PASSWORD === '123') {
+        throw new Error('Use separate seed credentials for non-local databases.');
+      }
+      if (adminEmail && adminPassword) {
+        await ensureUser({
+          email: adminEmail,
+          name: adminName,
+          role: 'ADMIN',
+          plainPassword: adminPassword,
+          verified: true,
+          location: 'Royal Citadel',
+        });
+      }
+
+      const seedPass = process.env.SEED_SAMPLE_PASSWORD || crypto.randomBytes(18).toString('hex');
+      hostId = await ensureUser({
+        email: 'host@mail.com',
+        name: 'Lord Aethan',
+        role: 'HOST',
+        plainPassword: seedPass,
         verified: true,
-        location: 'Royal Citadel',
+        location: 'Ravenford Town',
+      });
+
+      coHostId = await ensureUser({
+        email: 'cohost@mail.com',
+        name: 'Mira Vale',
+        role: 'CO_HOST',
+        plainPassword: seedPass,
+        verified: true,
+        location: 'Silverlake Valley',
+      });
+
+      await ensureUser({
+        email: 'traveler@mail.com',
+        name: 'Clara Meadow',
+        role: 'MEMBER',
+        plainPassword: seedPass,
+        verified: true,
+        location: 'Valdora',
       });
     }
-
-    const seedPass = process.env.SEED_SAMPLE_PASSWORD || crypto.randomBytes(18).toString('hex');
-    const hostId = await ensureUser({
-      email: 'host@manor.example',
-      name: 'Lord Aethan',
-      role: 'HOST',
-      plainPassword: seedPass,
-      verified: true,
-      location: 'Ravenford Town',
-    });
-
-    const coHostId = await ensureUser({
-      email: 'cohost@manor.example',
-      name: 'Mira Vale',
-      role: 'CO_HOST',
-      plainPassword: seedPass,
-      verified: true,
-      location: 'Silverlake Valley',
-    });
-
-    await ensureUser({
-      email: 'traveler@manor.example',
-      name: 'Clara Meadow',
-      role: 'MEMBER',
-      plainPassword: seedPass,
-      verified: true,
-      location: 'Valdora',
-    });
 
     let firstPropertyId = null;
     for (const item of INITIAL_PROPERTIES) {
       const [existing] = await queryInterface.sequelize.query(
-        'SELECT id FROM properties WHERE slug = :slug LIMIT 1',
+        'SELECT id, owner_id FROM properties WHERE slug = :slug LIMIT 1',
         { replacements: { slug: item.slug } },
       );
       if (existing.length > 0) {
-        if (!firstPropertyId) firstPropertyId = existing[0].id;
+        if (!firstPropertyId && existing[0].owner_id === hostId) firstPropertyId = existing[0].id;
         continue;
       }
       const id = crypto.randomUUID();
