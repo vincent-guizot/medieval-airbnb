@@ -11,7 +11,7 @@ const TEST_ENV = loadEnv({
   PORT: '3555',
   CORS_ORIGIN: 'http://localhost:5555',
   APP_NAME: 'medieval-airbnb',
-  DATABASE_URL: 'postgresql://postgres:postgres@localhost:2555/app_db_test',
+  DATABASE_URL: 'postgresql://postgres:postgres@localhost:1000/app_db_test',
   JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters-1234',
   BCRYPT_ROUNDS: '4',
 });
@@ -43,7 +43,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     passwordHash: passHash,
     verified: true,
   });
-  const hostUser = await repo.findUserByEmail('host@manor.example');
+  const hostUser = await repo.findUserByEmail('host@mail.com');
   await repo.updateUser(hostUser.id, { passwordHash: passHash });
 
   const traveler = await repo.createUser({
@@ -63,7 +63,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
 
   const srv = await startServer(repo);
   const login = async (email) => {
-    const res = await fetch(`${srv.baseUrl}/api/auth/login`, {
+    const res = await fetch(`${srv.baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: 'Password123!' }),
@@ -78,7 +78,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     const _adminToken = await login(admin.email);
 
     // 1. Save & delete favorite returns HTTP 200 with data: null (FR-001)
-    const favAdd = await fetch(`${srv.baseUrl}/api/favorites`, {
+    const favAdd = await fetch(`${srv.baseUrl}/favorites`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -88,7 +88,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     });
     assert.equal(favAdd.status, 201);
 
-    const favDel = await fetch(`${srv.baseUrl}/api/favorites/silverlake-villa`, {
+    const favDel = await fetch(`${srv.baseUrl}/favorites/silverlake-villa`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${travelerToken}` },
     });
@@ -98,7 +98,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     assert.equal(favDelBody.data, null);
 
     // 2. Host cannot self-book own property
-    const selfBook = await fetch(`${srv.baseUrl}/api/bookings`, {
+    const selfBook = await fetch(`${srv.baseUrl}/bookings`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -117,7 +117,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     assert.equal(selfBook.status, 409);
 
     // 3. Traveler books 2 nights -> total = 2 * 1,750,000 = 3,500,000 IDR; overlapping booking gets 409
-    const book1 = await fetch(`${srv.baseUrl}/api/bookings`, {
+    const book1 = await fetch(`${srv.baseUrl}/bookings`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -139,7 +139,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     assert.equal(book1Body.data.total, 3500000);
     assert.equal(book1Body.data.currency, 'IDR');
 
-    const doubleBook = await fetch(`${srv.baseUrl}/api/bookings`, {
+    const doubleBook = await fetch(`${srv.baseUrl}/bookings`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -159,7 +159,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     assert.equal((await doubleBook.json()).error.code, 'ROOM_UNAVAILABLE');
 
     // 4. Co-host invitation, acceptance, permission boundary, and immediate revocation
-    const inviteRes = await fetch(`${srv.baseUrl}/api/invitations`, {
+    const inviteRes = await fetch(`${srv.baseUrl}/invitations`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -171,7 +171,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     const inviteId = (await inviteRes.json()).data.id;
 
     // Before accepting, staff cannot set availability (403)
-    const beforeAccept = await fetch(`${srv.baseUrl}/api/properties/silverlake-villa/availability`, {
+    const beforeAccept = await fetch(`${srv.baseUrl}/properties/silverlake-villa/availability`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -182,7 +182,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     assert.equal(beforeAccept.status, 403);
 
     // Accept invitation -> can set availability, still CANNOT edit pricing (403)
-    const acceptRes = await fetch(`${srv.baseUrl}/api/invitations/${inviteId}`, {
+    const acceptRes = await fetch(`${srv.baseUrl}/invitations/${inviteId}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -192,7 +192,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     });
     assert.equal(acceptRes.status, 200);
 
-    const setAvail = await fetch(`${srv.baseUrl}/api/properties/silverlake-villa/availability`, {
+    const setAvail = await fetch(`${srv.baseUrl}/properties/silverlake-villa/availability`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -202,7 +202,7 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     });
     assert.equal(setAvail.status, 200);
 
-    const editPrice = await fetch(`${srv.baseUrl}/api/properties/silverlake-villa`, {
+    const editPrice = await fetch(`${srv.baseUrl}/properties/silverlake-villa`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -213,13 +213,13 @@ test('Bookings, double-booking prevention, favorites DELETE 200 envelope, and co
     assert.equal(editPrice.status, 403);
 
     // Host revokes access -> immediate 403 on next request even with active token
-    const revokeRes = await fetch(`${srv.baseUrl}/api/invitations/${inviteId}`, {
+    const revokeRes = await fetch(`${srv.baseUrl}/invitations/${inviteId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${hostToken}` },
     });
     assert.equal(revokeRes.status, 200);
 
-    const afterRevoke = await fetch(`${srv.baseUrl}/api/properties/silverlake-villa/availability`, {
+    const afterRevoke = await fetch(`${srv.baseUrl}/properties/silverlake-villa/availability`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
