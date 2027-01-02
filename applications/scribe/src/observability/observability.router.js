@@ -28,8 +28,9 @@ export function createObservabilityRouter({
   version = '1.0.0',
   commit = 'local',
   environment = 'development',
-  docsUrl = '/api/docs',
+  docsUrl = '/api',
   checkDatabase,
+  getStats,
   activitySources = [],
   access,
 } = {}) {
@@ -78,6 +79,17 @@ export function createObservabilityRouter({
       environment,
       docsUrl,
       serverTime: toIsoUtc(),
+    }),
+  );
+
+  router.get(
+    '/stats',
+    asyncHandler(async (_req, res) => {
+      const stats = typeof getStats === 'function' ? await getStats() : {};
+      return sendSuccess(res, {
+        application: { name, type },
+        ...stats,
+      });
     }),
   );
 

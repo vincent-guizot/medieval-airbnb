@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import databaseConfig from '../../../config/database-url.cjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
@@ -74,6 +75,11 @@ export function loadEnv(overrides = null) {
       merged[key] = value;
     }
   }
+
+  if (!merged.DATABASE_URL && ['development', 'test'].includes(nodeEnv)) {
+    merged.DATABASE_URL = merged.DIRECT_URL || databaseConfig.fallbackUrl(nodeEnv);
+  }
+  if (!merged.DIRECT_URL) delete merged.DIRECT_URL;
 
   const parsed = envSchema.safeParse(merged);
   if (!parsed.success) {

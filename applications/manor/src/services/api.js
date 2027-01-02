@@ -123,7 +123,7 @@ function toApiError(error) {
 }
 
 export function createApiClient({
-  baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3555/api',
+  baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3555',
   getTokens = getSessionTokens,
   setTokens = setSessionTokens,
   clearTokens = clearSessionTokens,

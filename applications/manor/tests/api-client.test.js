@@ -86,7 +86,7 @@ describe('API client envelope helpers and bounded refresh retry', () => {
     const calls = [];
 
     const client = createApiClient({
-      baseURL: 'http://localhost:3555/api',
+      baseURL: 'http://localhost:3555',
       getTokens: () => tokens,
       setTokens: (next) => {
         tokens = next;

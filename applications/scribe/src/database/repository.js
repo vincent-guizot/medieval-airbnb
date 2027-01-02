@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { BOOKING_STATUS, ERROR_CODES } from '../constants/index.js';
+import { BOOKING_STATUS, ERROR_CODES, INVITATION_STATUS, PROPERTY_STATUS } from '../constants/index.js';
 import { AppError } from '../common/contract/response.js';
 import { toIsoUtc } from '../helpers/index.js';
 import { DEFAULT_APP_SETTINGS, INITIAL_PROPERTIES } from './seed-data.js';
@@ -241,6 +241,16 @@ export function createSequelizeRepository(db) {
       return plain(row);
     },
 
+    async listFavorites() {
+      const rows = await Favorite.findAll({ order: [['createdAt', 'DESC']] });
+      return rows.map(plain);
+    },
+
+    async findFavoriteById(id) {
+      if (!UUID_RE.test(String(id || ''))) return null;
+      return plain(await Favorite.findByPk(id));
+    },
+
     async listFavoritesByUser(userId) {
       const rows = await Favorite.findAll({
         where: { userId },
@@ -280,6 +290,78 @@ export function createSequelizeRepository(db) {
       }
       return next;
     },
+
+    async getStats() {
+      const isoOrNull = (v) => (v ? toIsoUtc(v) : null);
+      const [
+        propertiesTotal,
+        propertiesActive,
+        propertiesInactive,
+        propertiesDraft,
+        bookingsTotal,
+        bookingsUpcoming,
+        bookingsStayingNow,
+        bookingsCompleted,
+        bookingsCancelled,
+        usersTotal,
+        invitationsTotal,
+        invitationsPending,
+        invitationsAccepted,
+        invitationsDeclined,
+        invitationsRevoked,
+        latestProperty,
+        latestBooking,
+        latestUser,
+      ] = await Promise.all([
+        Property.count(),
+        Property.count({ where: { status: PROPERTY_STATUS.ACTIVE } }),
+        Property.count({ where: { status: PROPERTY_STATUS.INACTIVE } }),
+        Property.count({ where: { status: PROPERTY_STATUS.DRAFT } }),
+        Booking.count(),
+        Booking.count({ where: { status: BOOKING_STATUS.UPCOMING } }),
+        Booking.count({ where: { status: BOOKING_STATUS.STAYING_NOW } }),
+        Booking.count({ where: { status: BOOKING_STATUS.COMPLETED } }),
+        Booking.count({ where: { status: BOOKING_STATUS.CANCELLED } }),
+        User.count(),
+        Invitation.count(),
+        Invitation.count({ where: { status: INVITATION_STATUS.PENDING } }),
+        Invitation.count({ where: { status: INVITATION_STATUS.ACCEPTED } }),
+        Invitation.count({ where: { status: INVITATION_STATUS.DECLINED } }),
+        Invitation.count({ where: { status: INVITATION_STATUS.REVOKED } }),
+        Property.max('createdAt'),
+        Booking.max('createdAt'),
+        User.max('createdAt'),
+      ]);
+
+      return {
+        properties: {
+          total: propertiesTotal,
+          active: propertiesActive,
+          inactive: propertiesInactive,
+          draft: propertiesDraft,
+        },
+        bookings: {
+          total: bookingsTotal,
+          upcoming: bookingsUpcoming,
+          stayingNow: bookingsStayingNow,
+          completed: bookingsCompleted,
+          cancelled: bookingsCancelled,
+        },
+        users: { total: usersTotal },
+        invitations: {
+          total: invitationsTotal,
+          pending: invitationsPending,
+          accepted: invitationsAccepted,
+          declined: invitationsDeclined,
+          revoked: invitationsRevoked,
+        },
+        latest: {
+          property: isoOrNull(latestProperty),
+          booking: isoOrNull(latestBooking),
+          user: isoOrNull(latestUser),
+        },
+      };
+    },
   };
 }
 
@@ -298,7 +380,7 @@ export function createMemoryRepository({ healthy = true, seedCatalog = true } = 
     const now = toIsoUtc();
     users.set(defaultHostId, {
       id: defaultHostId,
-      email: 'host@manor.example',
+      email: 'host@mail.com',
       name: 'Lord Aethan',
       username: 'lord.aethan',
       role: 'HOST',
@@ -591,6 +673,17 @@ export function createMemoryRepository({ healthy = true, seedCatalog = true } = 
       return structuredClone(updated);
     },
 
+    async listFavorites() {
+      return [...favorites.values()]
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .map((f) => structuredClone(f));
+    },
+
+    async findFavoriteById(id) {
+      const row = favorites.get(id);
+      return row ? structuredClone(row) : null;
+    },
+
     async listFavoritesByUser(userId) {
       return [...favorites.values()]
         .filter((f) => f.userId === userId)
@@ -624,6 +717,49 @@ export function createMemoryRepository({ healthy = true, seedCatalog = true } = 
     async saveAppSettings(patch) {
       appSettings = { ...appSettings, ...structuredClone(patch) };
       return structuredClone(appSettings);
+    },
+
+    async getStats() {
+      const allProps = [...properties.values()];
+      const allBookings = [...bookings.values()];
+      const allUsers = [...users.values()];
+      const allInvitations = [...invitations.values()];
+      const latestOf = (rows) => {
+        if (rows.length === 0) return null;
+        return rows.reduce(
+          (max, row) => (Date.parse(row.createdAt) > Date.parse(max) ? row.createdAt : max),
+          rows[0].createdAt,
+        );
+      };
+
+      return {
+        properties: {
+          total: allProps.length,
+          active: allProps.filter((p) => p.status === PROPERTY_STATUS.ACTIVE).length,
+          inactive: allProps.filter((p) => p.status === PROPERTY_STATUS.INACTIVE).length,
+          draft: allProps.filter((p) => p.status === PROPERTY_STATUS.DRAFT).length,
+        },
+        bookings: {
+          total: allBookings.length,
+          upcoming: allBookings.filter((b) => b.status === BOOKING_STATUS.UPCOMING).length,
+          stayingNow: allBookings.filter((b) => b.status === BOOKING_STATUS.STAYING_NOW).length,
+          completed: allBookings.filter((b) => b.status === BOOKING_STATUS.COMPLETED).length,
+          cancelled: allBookings.filter((b) => b.status === BOOKING_STATUS.CANCELLED).length,
+        },
+        users: { total: allUsers.length },
+        invitations: {
+          total: allInvitations.length,
+          pending: allInvitations.filter((i) => i.status === INVITATION_STATUS.PENDING).length,
+          accepted: allInvitations.filter((i) => i.status === INVITATION_STATUS.ACCEPTED).length,
+          declined: allInvitations.filter((i) => i.status === INVITATION_STATUS.DECLINED).length,
+          revoked: allInvitations.filter((i) => i.status === INVITATION_STATUS.REVOKED).length,
+        },
+        latest: {
+          property: latestOf(allProps),
+          booking: latestOf(allBookings),
+          user: latestOf(allUsers),
+        },
+      };
     },
   };
 }

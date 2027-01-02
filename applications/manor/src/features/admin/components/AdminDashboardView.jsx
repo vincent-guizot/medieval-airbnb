@@ -97,7 +97,7 @@ export function AdminDashboardView() {
         </Panel>
 
         <Panel className="space-y-4">
-          <h2 className="font-display text-lg font-semibold">Recent Activity (/api/activities)</h2>
+          <h2 className="font-display text-lg font-semibold">Recent Activity (/activities)</h2>
           <QueryState
             isLoading={activitiesQuery.isLoading}
             isError={activitiesQuery.isError}
