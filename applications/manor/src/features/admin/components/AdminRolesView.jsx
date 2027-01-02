@@ -14,7 +14,7 @@ const MATRIX_ROWS = [
   ['Invite & revoke Co-hosts', '—', 'Owned', '—', '—'],
   ['Moderate listings (Active / Inactive)', 'All', '—', '—', '—'],
   ['Verify, suspend & promote Member -> Host', 'All', '—', '—', '—'],
-  ['View /api/monitoring & /api/activities', 'Yes', '—', '—', '—'],
+  ['View /monitoring & /activities', 'Yes', 'Yes', 'Yes', 'Yes'],
 ];
 
 export function AdminRolesView() {

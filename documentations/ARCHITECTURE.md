@@ -8,8 +8,8 @@ Medieval AirBnB consists of a **Next.js (App Router)** frontend (`applications/m
 flowchart LR
   U([User Browser]) --> UI["Next.js 16 App Router · applications/manor · :5555"]
   UI -- "JSON Envelope · /api · Bearer JWT" --> API["Express 5 ESM · applications/scribe · :3555"]
-  API -- "Sequelize 6 ORM" --> DB[("PostgreSQL 17 · :2555")]
-  API -. "/api/docs" .-> SW[Swagger UI]
+  API -- "Sequelize 6 ORM" --> DB[("PostgreSQL 17 · :1000")]
+  API -. "/api" .-> SW[Swagger UI]
 ```
 
 ## 2. Backend Architecture (`applications/scribe/`)
@@ -33,7 +33,7 @@ applications/scribe/
 │  │  ├─ middlewares/          # request-id, error-handler, validate, auth (JWT + live RBAC)
 │  │  ├─ pagination/           # paginationQuerySchema, toOffsetLimit, buildPagination, parseSort
 │  │  ├─ scope/                # Shared query scope helpers
-│  │  └─ swagger/openapi.js    # OpenAPI 3.0.3 document served at /api/docs
+│  │  └─ swagger/openapi.js    # OpenAPI 3.0.3 document served at /openapi.json (UI: /api)
 │  ├─ constants/index.js       # Error codes, roles, statuses, pagination defaults
 │  ├─ database/
 │  │  ├─ sequelize.js          # Sequelize loader & authenticate() health probe
@@ -48,7 +48,7 @@ applications/scribe/
 ### Request Lifecycle
 1. `requestId` runs **first**: propagates valid incoming `X-Request-Id` or generates `req_<id>`, sets `req.requestId` and `X-Request-Id` response header.
 2. `cors` (`CORS_ORIGIN`) and `express.json()` parse incoming JSON payloads.
-3. Observability router (`/api/health`, `/api/version`, `/api/public`, `/api/monitoring`, `/api/activities`), Swagger (`/api/docs`), `/api/public/properties`, `/api/auth`, and feature routers handle requests.
+3. Observability router (`/health`, `/version`, `/public`, `/stats`, `/monitoring`, `/activities`), Swagger (`/api`), `/public/*` (`properties`, `bookings`, `invitations`, `favorites`, `settings`), `/auth`, and feature routers handle requests at root `/`.
 4. Feature routes apply `auth` -> `requireRoles(...)` -> `validate(schema, 'body' | 'query' | 'params')` -> controller wrapped in `asyncHandler`.
 5. Controllers read `req.valid`, call pure-function services, and reply strictly via `sendSuccess` / `sendCreated` / `sendPaginated` / `sendDeleted`.
 6. Services return raw domain values and throw `AppError` (`404 NOT_FOUND` instead of `{ data: null }`).
@@ -98,9 +98,10 @@ Checked automatically on every `npm run typecheck` via `applications/manor/scrip
 
 | Endpoint | Access | Purpose |
 |---|---|---|
-| `GET /api/health` | Open | Returns HTTP `200` with `status: "UP" \| "DOWN"` and live Sequelize `authenticate()` status (`CONNECTED` / `DISCONNECTED`) |
-| `GET /api/version` | Open | Application name, type, version, and commit metadata |
-| `GET /api/public` | Open | Public server metadata (`name`, `environment`, `docsUrl`, `serverTime`) |
-| `GET /api/public/properties` | Open | Allow-listed active stays catalog with zero PII (host names masked with `maskName`) |
-| `GET /api/monitoring` | `ADMIN` only | Node runtime, memory usage, and measured database ping latency (`401` anon, `403` non-Admin) |
-| `GET /api/activities` | `ADMIN` only | Merged latest 30 activities across booking & user sources (`401` anon, `403` non-Admin) |
+| `GET /health` | Open | Returns HTTP `200` with `status: "UP" \| "DOWN"` and live Sequelize `authenticate()` status (`CONNECTED` / `DISCONNECTED`) |
+| `GET /version` | Open | Application name, type, version, and commit metadata |
+| `GET /public` | Open | Public server metadata (`name`, `environment`, `docsUrl`, `serverTime`) |
+| `GET /public/*` | Open | Allow-listed read-only resources (`properties`, `bookings`, `invitations`, `favorites`, `settings`) with zero PII |
+| `GET /stats` | Open | Aggregate counts & latest timestamps (zero PII) |
+| `GET /monitoring` | Open | Node runtime, memory usage, and measured database ping latency |
+| `GET /activities` | Open | Merged latest 30 activities across booking & user sources |

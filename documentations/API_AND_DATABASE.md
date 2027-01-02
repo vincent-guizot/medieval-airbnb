@@ -1,6 +1,6 @@
 # API & Database Reference — Medieval AirBnB
 
-Base URL: `http://localhost:3555/api` · Swagger UI: `http://localhost:3555/api/docs` · OpenAPI JSON: `http://localhost:3555/api/docs.json`
+Base URL: `http://localhost:3555` · Swagger UI: `http://localhost:3555/api` · OpenAPI JSON: `http://localhost:3555/openapi.json`
 
 ## 1. Response Contract
 
@@ -37,17 +37,22 @@ Every Scribe API response returns the 6-key English envelope with `X-Request-Id`
 
 ## 2. Endpoint Reference
 
-### Observability & Public Catalog (No Auth Required except Monitoring/Activities)
+### Observability & Public Catalog (Open — No Auth Required)
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| `GET` | `/api/health` | Open | App + DB health (`UP`/`DOWN`, `CONNECTED`/`DISCONNECTED`; HTTP 200) |
-| `GET` | `/api/version` | Open | Version metadata |
-| `GET` | `/api/public` | Open | Environment & docs metadata |
-| `GET` | `/api/monitoring` | `ADMIN` | Node, memory, DB latency (`401` anon, `403` non-Admin) |
-| `GET` | `/api/activities` | `ADMIN` | Latest 30 merged activities (`401` anon, `403` non-Admin) |
-| `GET` | `/api/public/properties` | Open | Search/filter active stays (`q`, `type`, `place`, `amenity`, `guests`, `maxPrice`, `minRating`, `checkIn`, `checkOut`, `sort`); zero PII |
-| `GET` | `/api/public/properties/:id` | Open | Single active stay by UUID or slug with rooms, amenities, reserved ranges, masked `hostDisplayName` |
+| `GET` | `/health` | Open | App + DB health (`UP`/`DOWN`, `CONNECTED`/`DISCONNECTED`; HTTP 200) |
+| `GET` | `/version` | Open | Version metadata |
+| `GET` | `/public` | Open | Environment & docs metadata |
+| `GET` | `/stats` | Open | Aggregate counts and latest timestamps (zero PII) |
+| `GET` | `/monitoring` | Open | Node, memory, DB latency |
+| `GET` | `/activities` | Open | Latest 30 merged activities |
+| `GET` | `/public/properties` | Open | Search/filter active stays (`q`, `type`, `place`, `amenity`, `guests`, `maxPrice`, `minRating`, `checkIn`, `checkOut`, `sort`); zero PII |
+| `GET` | `/public/properties/:id` | Open | Single active stay by UUID or slug with rooms, amenities, reserved ranges, masked `hostDisplayName` |
+| `GET` | `/public/bookings` (+ `/:id`) | Open | Paginated bookings allow-list (masked `guestDisplayName`, zero PII) |
+| `GET` | `/public/invitations` (+ `/:id`) | Open | Paginated co-host invitations allow-list (masked names, zero PII) |
+| `GET` | `/public/favorites` (+ `/:id`) | Open | Paginated favorites allow-list (zero PII) |
+| `GET` | `/public/settings` | Open | Public platform settings |
 
 ### Authentication (`/api/auth`)
 

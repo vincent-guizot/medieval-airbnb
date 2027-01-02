@@ -9,7 +9,7 @@ medieval-airbnb/
 ├─ applications/
 │  ├─ manor/                 # Next.js 16 (App Router) + Tailwind CSS 4 + Axios + TanStack Query (:5555)
 │  ├─ scribe/                # Express 5 (ESM) + Sequelize 6 (.cjs) + PostgreSQL 17 + Swagger (:3555)
-│  ├─ docker-compose.yml     # PostgreSQL 17 (postgres:17-alpine on :2555) & API compose profiles
+│  ├─ docker-compose.yml     # PostgreSQL 17 (postgres:17-alpine on :1000) & API compose profiles
 │  ├─ .env.docker            # Local compose ports and database settings
 │  └─ package.json           # Delegating workspace scripts
 ├─ documentations/
@@ -28,8 +28,8 @@ medieval-airbnb/
 | Service | Path | Stack | Local Port | URL |
 |---|---|---|---|---|
 | **UI (Manor)** | `applications/manor/` | JavaScript (ESM), Next.js 16 App Router, Tailwind CSS 4, Axios, TanStack Query 5, Zod 4, Vitest | `5555` | `http://localhost:5555` |
-| **API (Scribe)** | `applications/scribe/` | JavaScript (ESM), Express 5, Sequelize 6, PostgreSQL 17, Zod 4, JWT, bcryptjs, Swagger | `3555` | `http://localhost:3555/api` (`/api/docs`) |
-| **Database** | `applications/docker-compose.yml` | PostgreSQL 17 (`postgres:17-alpine` locally / Neon PG 17 in cloud) | `2555` | `postgresql://localhost:2555/app_db` |
+| **API (Scribe)** | `applications/scribe/` | JavaScript (ESM), Express 5, Sequelize 6, PostgreSQL 17, Zod 4, JWT, bcryptjs, Swagger | `3555` | `http://localhost:3555` (Swagger UI: `/api`) |
+| **Database** | `applications/docker-compose.yml` | PostgreSQL 17 (`postgres:17-alpine` locally / Neon PG 17 in cloud) | `1000` | `postgresql://localhost:1000/manor_db` |
 
 ## Documentation Index
 
@@ -40,17 +40,19 @@ medieval-airbnb/
 
 ## Quick Start
 
-### 1. Start PostgreSQL 17 (`:2555`)
+### 1. Start PostgreSQL 17 (`:1000`)
 ```bash
 cd applications
 docker compose --env-file .env.docker --profile db up -d
 ```
 
+If PostgreSQL already listens on localhost:1000, use the existing service and skip Docker. Set DATABASE_URL to the local manor_db connection. For Neon, set DATABASE_URL to the pooled URL and DIRECT_URL to the direct URL.
+
 ### 2. Configure & Start Scribe API (`:3555`)
 ```bash
 cd applications/scribe
 cp .env.example .env
-# Set JWT_SECRET (>= 32 chars) and ADMIN_EMAIL / ADMIN_PASSWORD in .env
+# Set JWT_SECRET (>= 32 chars) and DATABASE_URL in .env
 npm install
 npm run db:setup
 npm run dev
